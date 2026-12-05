@@ -31,7 +31,24 @@ nav button{flex:1;padding:12px 0;font-size:12px;color:var(--mu)}nav button.on{co
 header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}header .av{width:38px;height:38px;font-size:16px}
 .logo{font-size:44px;font-weight:700;color:var(--p);letter-spacing:-2px;text-align:center}
 .demo{font-size:12px;text-align:center;color:var(--mu);padding:6px}
+
+/* visual v2 */
+body{font-family:'Nunito',system-ui,sans-serif}
+:root{--card:#fff;--sh:0 6px 20px rgba(57,36,92,.09)}:root.dark{--sh:0 6px 20px rgba(0,0,0,.3)}
+h1{font-weight:800}h2{font-weight:800}
+.btn{background:linear-gradient(135deg,#8E56CF,#a86bd8);box-shadow:var(--sh);border-radius:999px}.btn.alt{background:var(--card)}
+.row{border:0;box-shadow:var(--sh);border-radius:22px}
+.av{color:#fff;text-shadow:0 1px 3px rgba(57,36,92,.45)}
+.hero{background:linear-gradient(135deg,#39245C,#8E56CF 60%,#F0B7D9);color:#fff;border-radius:28px;padding:22px;margin-bottom:6px;box-shadow:var(--sh)}.hero h1{margin:0 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:24px;min-height:170px;padding:14px;text-align:left;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:var(--sh);position:relative;overflow:hidden;min-width:0}
+.tile i{position:absolute;top:-6px;right:8px;font:800 84px/1 'Nunito',sans-serif;opacity:.28}
+.tile b{font-size:19px}.tile span{font-size:12px;line-height:1.35}
+.mark{display:block;margin:0 auto 6px;width:74px}
+.msg{box-shadow:var(--sh);border:0}.msg.me{background:linear-gradient(135deg,#8E56CF,#a86bd8)}
+nav{padding-bottom:4px}nav button span{display:block;font-size:19px;line-height:1.3}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
 </head>
 <body>
 <div id="app"></div>
@@ -44,24 +61,28 @@ u:{t:'Na última carruagem, o Alex fecha um livro. «Foi o que eu esperava de ti
 f:{t:'Juntos descobrem uma paragem que não existe em nenhum horário. A aventura começa. Fim.',c:[]}};
 
 const sb=supabase.createClient('https://yxurvuxchovunxcowgyy.supabase.co','sb_publishable_NUOrKLstIPOhcKVs8J6p8A_m5W5CCx1');
-let user=null,name='',chars=[],chatted=[],log=[],view='welcome',cur=null,busy=false,confirmDel=false,signup=true,note='',demo=false,draft='';
+function localStorage_has(){try{return localStorage.getItem('meelle-conta')==='1'}catch(e){return false}}
+let user=null,name='',chars=[],chatted=[],log=[],view='welcome',cur=null,busy=false,confirmDel=false,signup=!localStorage_has(),note='',demo=false,draft='';
 let local={story:'s',dark:false};
 try{Object.assign(local,JSON.parse(localStorage.getItem('meelle')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('meelle',JSON.stringify(local))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const get=id=>chars.find(c=>c.id===id);
-const av=(c,big)=>`<span class="av${big?' big':''}">${esc(c.name[0])}</span>`;
+const COL={Alex:['#39245C','#6f5aa8'],Sofia:['#c85f98','#eb9cc2'],Luca:['#9a3f6b','#d9768f'],Maya:['#2f7d78','#69b3a0'],Noah:['#b9692c','#e29a55']};
+const bg=c=>{const [a,b]=(!c.owner_id&&COL[c.name])||['#8E56CF','#BFA0F5'];return `background:linear-gradient(145deg,${a},${b})`};
+const tile=c=>`<button class="tile" style="${bg(c)}" data-go="char" data-id="${c.id}"><i aria-hidden="true">${esc(c.name[0])}</i><b>${esc(c.name)}</b><span>${esc(c.personality)}</span></button>`;
+const av=(c,big)=>`<span style="${bg(c)}" class="av${big?' big':''}">${esc(c.name[0])}</span>`;
 const row=c=>`<button class="row" data-go="char" data-id="${c.id}">${av(c)}<span><b>${esc(c.name)}</b><br><span class="mu">${esc(c.personality)}</span></span></button>`;
-const nav=()=>`<nav>${[['home','Início'],['discover','Descobrir'],['create','Criar'],['stories','Histórias'],['profile','Perfil']].map(([v,l])=>`<button class="${view===v?'on':''}" data-go="${v}">${l}</button>`).join('')}</nav>`;
+const nav=()=>`<nav>${[['home','Início','⌂'],['discover','Descobrir','⌕'],['create','Criar','＋'],['stories','Histórias','✦'],['profile','Perfil','☺']].map(([v,l,i])=>`<button class="${view===v?'on':''}" data-go="${v}"><span aria-hidden="true">${i}</span>${l}</button>`).join('')}</nav>`;
 const msg=()=>note?`<p role="alert" style="color:#d6336c;margin:8px 0">${esc(note)}</p>`:'';
 const V={
-welcome:()=>`<main><div style="padding-top:6vh"><div class="logo">meelle</div><p style="text-align:center" class="mu">More than a conversation.</p></div>
+welcome:()=>`<main><div style="padding-top:6vh"><svg class="mark" viewBox="0 0 80 56" aria-hidden="true"><circle cx="30" cy="28" r="22" fill="#8E56CF"/><circle cx="52" cy="28" r="22" fill="#F0B7D9" opacity=".8"/><circle cx="41" cy="28" r="6" fill="#fff"/></svg><div class="logo">meelle</div><p style="text-align:center" class="mu">More than a conversation.</p></div>
 <form id="auth" style="margin-top:28px">${signup?'<label for="nm">Como te chamas?</label><input id="nm" required maxlength="30">':''}
 <label for="em">Email</label><input id="em" type="email" required autocomplete="email"><label for="pw">Palavra-passe (mínimo 8)</label><input id="pw" type="password" required minlength="8">
 ${signup?'<label for="yr">Data de nascimento</label><input id="yr" type="date" required><label class="chk"><input type="checkbox" required><span>Sei que as personagens são inteligência artificial e que as conversas são guardadas e podem ser processadas por um fornecedor de IA.</span></label>':''}
 ${msg()}<button class="btn">${signup?'Criar conta':'Iniciar sessão'}</button></form><button class="btn alt" data-act="swap">${signup?'Já tenho conta':'Criar conta nova'}</button></main>`,
-home:()=>{const o=chatted.map(get).filter(Boolean),f=chars.filter(c=>!c.owner_id),m=chars.filter(c=>c.owner_id);return `<main><h1>Olá, ${esc(name)}</h1>${msg()}${o.length?'<h2>Continuar conversa</h2>'+o.map(row).join(''):''}<h2>Em destaque</h2>${f.map(row).join('')}${m.length?'<h2>As tuas personagens</h2>'+m.map(row).join(''):''}</main>`+nav()},
+home:()=>{const o=chatted.map(get).filter(Boolean),f=chars.filter(c=>!c.owner_id),m=chars.filter(c=>c.owner_id);return `<main><div class="hero"><h1>Olá, ${esc(name)}</h1><p>Com quem queres conversar hoje?</p></div>${msg()}${o.length?'<h2>Continuar conversa</h2>'+o.map(row).join(''):''}<h2>Em destaque</h2><div class="grid">${f.map(tile).join('')}</div>${m.length?'<h2>As tuas personagens</h2>'+m.map(row).join(''):''}</main>`+nav()},
 discover:()=>`<main><h1>Descobrir</h1><input id="q" placeholder="Pesquisar nome ou personalidade" aria-label="Pesquisar"><div id="list">${chars.map(row).join('')}</div></main>`+nav(),
 char:()=>{const c=get(cur);return `<main><button data-go="discover">‹ Voltar</button>${av(c,1)}<h1 style="text-align:center">${esc(c.name)}</h1><p style="text-align:center" class="mu">${c.age} anos · Personagem de IA</p><h2>Personalidade</h2><p>${esc(c.personality)}</p><h2>História</h2><p>${esc(c.story||'Ainda por escrever.')}</p><button class="btn" data-go="chat" data-id="${c.id}">Conversar</button></main>`+nav()},
 chat:()=>{const c=get(cur);return `<header><button data-go="home" aria-label="Voltar">‹</button>${av(c)}<b>${esc(c.name)}</b><button data-act="clear" class="mu" style="margin-left:auto">${confirmDel?'Confirmar apagar':'Apagar conversa'}</button></header><main id="log"><p class="demo">Estás a falar com uma IA.${demo?' Modo demonstração: a IA ainda não está ligada.':''}</p>${[{role:'assistant',content:c.opening},...log].map(m=>`<div class="msg${m.role==='user'?' me':''}">${esc(m.content)}</div>`).join('')}${busy?'<p class="mu">a escrever…</p>':''}${msg()}</main><form class="bar" id="send"><input id="txt" placeholder="Escreve uma mensagem" autocomplete="off" aria-label="Mensagem" maxlength="500" value="${esc(draft)}"><button>Enviar</button></form>`},
@@ -75,7 +96,7 @@ async function load(){
  if(p.error||c.error||m.error)note='Não foi possível carregar os dados.';
  name=p.data?.name||'tu';chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];
 }
-async function enter(u){user=u;await load();view='home';draw()}
+async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw()}
 function leave(){user=null;chars=[];chatted=[];log=[];view='welcome';signup=false;draw()}
 async function openChat(id){cur=id;view='chat';log=[];draft='';draw();const r=await sb.from('messages').select('role,content').eq('character_id',id).order('id',{ascending:false}).limit(100);if(cur!==id)return;if(r.error)return fail('Não foi possível abrir o histórico.');log=r.data.reverse();draw()}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
