@@ -84,7 +84,7 @@ const get=id=>chars.find(c=>c.id===id);
 const COL={Alex:['#39245C','#6f5aa8'],Sofia:['#c85f98','#eb9cc2'],Luca:['#9a3f6b','#d9768f'],Maya:['#2f7d78','#69b3a0'],Noah:['#b9692c','#e29a55']};
 const bg=c=>{const [a,b]=(!c.owner_id&&COL[c.name])||['#8E56CF','#BFA0F5'];return `background:linear-gradient(145deg,${a},${b})`};
 const tile=c=>`<button class="tile" style="${bg(c)}" data-go="char" data-id="${c.id}"><i aria-hidden="true">${esc(c.name[0])}</i><b>${esc(c.name)}</b><span>${esc(c.personality)}</span></button>`;
-const PHOTO={Alex:'img/alex.jpg'};
+const PHOTO={Alex:'img/alex.jpg',Sofia:'img/sofia.jpg'};
 const photo=c=>!c.owner_id&&PHOTO[c.name];
 const av=(c,big)=>`<span style="${photo(c)?`background-image:url(${photo(c)})`:bg(c)}" class="av${big?' big':''}${photo(c)?' photo':''}">${esc(c.name[0])}</span>`;
 const tags=c=>c.personality.split(/,| e /).map(t=>t.trim()).filter(Boolean).slice(0,4).map(t=>'# '+esc(t)).join('  ');
