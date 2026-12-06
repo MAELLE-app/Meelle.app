@@ -59,6 +59,16 @@ nav{padding-bottom:4px}nav button span{display:block;font-size:19px;line-height:
 .fab{position:fixed;bottom:86px;right:max(18px,calc(50% - 197px));width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#F0B7D9,#BFA0F5);color:#39245C;font-size:30px;box-shadow:var(--sh)}
 .line{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}.line .msg{margin:0;max-width:74%}.line .av{width:32px;height:32px;font-size:13px}
 .line.me{justify-content:flex-end}.line small{font-size:11px;color:var(--mu)}.line.me small{order:-1}
+
+/* v4: Eu */
+.me-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}.me-head label{margin:0;cursor:pointer}.me-head .av{width:86px;height:86px;border:3px solid var(--r);font-size:32px}
+.stats{flex:1;display:flex;justify-content:space-around;text-align:center}.stats b{display:block;font-size:20px}.stats span{font-size:12px;color:var(--mu)}
+.box{background:var(--card);border-radius:22px;padding:16px;margin-top:12px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;text-align:left}
+.box.hl{background:linear-gradient(135deg,#5a4180,#2f2647);color:#fff}.box.hl .mu{color:#d9cfee}
+.pill{background:linear-gradient(135deg,#F0B7D9,#BFA0F5);color:#39245C;font-weight:800;border-radius:999px;padding:10px 16px;flex:none}.pill:disabled{opacity:.55;cursor:default}
+.item{display:flex;width:100%;justify-content:space-between;gap:10px;padding:16px 2px;border-bottom:1px solid var(--ln);text-align:left;font-weight:600}.item span:last-child{color:var(--mu);font-weight:400}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0;text-align:center;font-size:12px}.days div{background:var(--card);border-radius:12px;padding:8px 0}.days div.ok{background:var(--p);color:#fff}
+select{width:100%;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;margin-bottom:8px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
 </head>
@@ -91,12 +101,38 @@ const tags=c=>c.personality.split(/,| e /).map(t=>t.trim()).filter(Boolean).slic
 const card=c=>`<button class="row card" data-go="char" data-id="${c.id}">${av(c)}<span><b>${esc(c.name)}</b><br><span class="mu">«${esc(c.opening)}»</span><span class="tags">${tags(c)}</span></span></button>`;
 const clock=t=>t?new Date(t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
 const parts=t=>t.match(/[^.!?…]+[.!?…»]*\s*/g)?.map(x=>x.trim()).filter(Boolean)||[t];
-const bubbles=(c,m)=>(m.role==='user'?[m.content]:parts(m.content).slice(0,m.shown??99)).map(x=>`<div class="line${m.role==='user'?' me':''}">${m.role==='user'?'':av(c)}<div class="msg${m.role==='user'?' me':''}">${esc(x)}</div><small>${clock(m.created_at)}</small></div>`).join('');
+const bubbles=(c,m)=>(m.role==='user'?[m.content]:parts(m.content).slice(0,m.shown??99)).map(x=>`<div class="line${m.role==='user'?' me':''}">${m.role==='user'?'':av(c)}<div class="msg${m.role==='user'?' me':''}">${esc(x)}</div><small>${m.role==='user'?'':`<button data-act="say" data-t="${esc(x)}" aria-label="Ouvir">🔊</button> `}${clock(m.created_at)}</small></div>`).join('');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const row=c=>`<button class="row" data-go="char" data-id="${c.id}">${av(c)}<span><b>${esc(c.name)}</b><br><span class="mu">${esc(c.personality)}</span></span></button>`;
 const nav=()=>`<nav>${[['home','Início','⌂'],['chats','Conversas','✉'],['profile','Eu','☺']].map(([v,l,i])=>`<button class="${view===v?'on':''}" data-go="${v}"><span aria-hidden="true">${i}</span>${l}</button>`).join('')}</nav>`;
 const topbar=()=>`<div class="top"><span class="logo">meelle</span><button class="${view==='home'?'on':''}" data-go="home">Companhia</button><button class="${view==='stories'?'on':''}" data-go="stories">Histórias</button><button data-go="discover" aria-label="Pesquisar">⌕</button></div>`;
 const msg=()=>note?`<p role="alert" style="color:#d6336c;margin:8px 0">${esc(note)}</p>`:'';
+
+const GIFTS=[10,10,15,15,20,20,40];
+let prof={beans:0,streak:0,last_checkin:null};
+const day=(o=0)=>new Date(Date.now()+o*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Lisbon'});
+const claimed=()=>prof.last_checkin===day();
+const streak=()=>prof.last_checkin===day()||prof.last_checkin===day(-1)?prof.streak:0;
+const back=t=>`<button data-go="profile">‹ Eu</button><h1>${t}</h1>`;
+const item=(v,l,x='')=>`<button class="item" data-go="${v}"><span>${l}</span><span>${x} ›</span></button>`;
+const myPhoto=()=>{try{return localStorage.getItem('meelle-foto-'+user.id)||''}catch(e){return''}};
+const diary=()=>{try{return JSON.parse(localStorage.getItem('meelle-diario-'+user.id)||'[]')}catch(e){return[]}};
+const putDiary=d=>{try{localStorage.setItem('meelle-diario-'+user.id,JSON.stringify(d));return true}catch(e){return false}};
+const voices=()=>('speechSynthesis' in window)?speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('pt')).sort((a,b)=>(b.lang==='pt-PT')-(a.lang==='pt-PT')):[];
+function speak(text,id){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='pt-PT';const v=voices().find(v=>v.voiceURI===(local.voices||{})[id])||voices()[0];if(v){u.voice=v;u.lang=v.lang}speechSynthesis.speak(u)}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{if(view==='voices')draw()};
+const checkin=()=>`<div class="box hl"><span><b>Check-in de 7 dias</b><br><span class="mu">${claimed()?'Já recebeste hoje. Volta amanhã.':'Entra todos os dias para ganhar Beans'}</span></span><button class="pill" data-act="claim" ${claimed()?'disabled':''}>${claimed()?'Feito ✓':'Fazer check-in'}</button></div>`;
+const EU={
+gifts:()=>`<main>${back('Beans grátis')}${msg()}<p>Saldo: <b>${prof.beans} Beans</b></p><div class="days">${GIFTS.map((g,i)=>`<div class="${i<streak()?'ok':''}">D${i+1}<br><b>+${g}</b></div>`).join('')}</div>${checkin()}<p class="mu" style="margin-top:12px">Se falhares um dia, a contagem recomeça no dia 1.</p></main>`+nav(),
+store:()=>`<main>${back('Loja de Beans')}<p>Saldo: <b>${prof.beans} Beans</b></p>${[100,500,1200,2500].map(n=>`<div class="box"><span><b>${n} Beans</b><br><span class="mu">Preço por definir</span></span><button class="pill" disabled>Em breve</button></div>`).join('')}<p class="mu" style="margin-top:12px">As compras ainda não estão ativas. Nada é cobrado.</p></main>`+nav(),
+edit:()=>`<main>${back('Perfil')}${msg()}<form id="ren"><label for="newname">O teu nome</label><input id="newname" required maxlength="30" value="${esc(name)}"><button class="btn">Guardar</button></form><p class="mu" style="margin-top:12px">Email: ${esc(user.email)}<br>Para mudar a fotografia, toca nela no ecrã «Eu». Fica guardada só neste telemóvel.</p><button class="btn alt" data-act="out">Terminar sessão</button><h2>Privacidade</h2><p class="mu">A conta, as personagens e as conversas ficam guardadas na base de dados da Meelle.</p><button class="btn alt" data-act="del">${confirmDel?'Tocar outra vez para eliminar tudo':'Eliminar conta e dados'}</button></main>`+nav(),
+diary:()=>`<main>${back('Coleção de diários')}${msg()}<form id="dia"><label for="entry">Hoje</label><textarea id="entry" rows="4" maxlength="1000" required></textarea><button class="btn">Guardar</button></form><p class="mu">Fica só neste telemóvel.</p>${diary().map((d,i)=>`<div class="box"><span style="min-width:0;overflow-wrap:anywhere"><span class="mu">${esc(d.d)}</span><br>${esc(d.t)}</span><button class="mu" data-act="rmdiary" data-i="${i}">Apagar</button></div>`).join('')}</main>`+nav(),
+lang:()=>`<main>${back('Idioma')}<div class="box"><b>Português (Portugal)</b><span>✓</span></div><div class="box"><span>English</span><span class="mu">Em breve</span></div><div class="box"><span>Français</span><span class="mu">Em breve</span></div><div class="box"><span>Español</span><span class="mu">Em breve</span></div></main>`+nav(),
+theme:()=>`<main>${back('Tema e aparência')}<button class="box" data-act="night"><b>Noite Meelle</b><span>${local.dark?'✓':''}</span></button><button class="box" data-act="day"><b>Dia Lavanda</b><span>${local.dark?'':'✓'}</span></button></main>`+nav(),
+voices:()=>{const v=voices();return `<main>${back('Vozes das personagens')}${v.length?'':'<p class="mu">Este telemóvel não mostrou vozes em português. Será usada a voz normal, se existir.</p>'}${chars.map(c=>`<div style="margin-bottom:14px"><label for="v_${c.id}">${esc(c.name)}</label><select id="v_${c.id}" data-voice="${c.id}"><option value="">Voz automática</option>${v.map(x=>`<option value="${esc(x.voiceURI)}" ${(local.voices||{})[c.id]===x.voiceURI?'selected':''}>${esc(x.name)} (${esc(x.lang)})</option>`).join('')}</select><button class="pill" data-act="test" data-i="${c.id}">▶ Ouvir</button></div>`).join('')}<p class="mu">São as vozes do próprio telemóvel, gratuitas.</p></main>`+nav()},
+style:()=>`<main>${back('Modelo de diálogo')}<div class="box"><span><b>Demonstração</b><br><span class="mu">Frases preparadas</span></span><span>✓</span></div><div class="box"><span><b>Inteligência artificial</b><br><span class="mu">Conversa que entende o que escreves</span></span><span class="mu">Em breve</span></div></main>`+nav(),
+feedback:()=>`<main>${back('Feedback')}${msg()}<form id="fb"><label for="fbt">O que queres melhorar?</label><textarea id="fbt" rows="5" maxlength="1000" required></textarea><button class="btn">Enviar</button></form></main>`+nav()
+};
 const V={
 welcome:()=>`<main><div style="padding-top:6vh"><svg class="mark" viewBox="0 0 80 56" aria-hidden="true"><circle cx="30" cy="28" r="22" fill="#8E56CF"/><circle cx="52" cy="28" r="22" fill="#F0B7D9" opacity=".8"/><circle cx="41" cy="28" r="6" fill="#fff"/></svg><div class="logo">meelle</div><p style="text-align:center" class="mu">More than a conversation.</p></div>
 <form id="auth" style="margin-top:28px">${signup?'<label for="nm">Como te chamas?</label><input id="nm" required maxlength="30">':''}
@@ -110,13 +146,17 @@ char:()=>{const c=get(cur);return `<main><button data-go="discover">‹ Voltar</
 chat:()=>{const c=get(cur);return `<header><button data-go="home" aria-label="Voltar">‹</button>${av(c)}<b>${esc(c.name)}</b><button data-act="clear" class="mu" style="margin-left:auto">${confirmDel?'Confirmar apagar':'Apagar conversa'}</button></header><main id="log"><p class="demo">Estás a falar com uma IA.${demo?' Modo demonstração: a IA ainda não está ligada.':''}</p>${[{role:'assistant',content:c.opening},...log].map(m=>bubbles(c,m)).join('')}${busy?'<p class="mu">a escrever…</p>':''}${msg()}</main><form class="bar" id="send"><input id="txt" placeholder="Escreve uma mensagem" autocomplete="off" aria-label="Mensagem" maxlength="500" value="${esc(draft)}"><button>Enviar</button></form>`},
 create:()=>`<main><h1>Criar personagem</h1><p class="mu" style="margin-bottom:12px">Só personagens adultas e inventadas. Fica privada.</p><form id="new">${[['name','Nome',1,40],['age','Idade (18 ou mais)',1],['appearance','Aparência',0,300],['personality','Personalidade',1,300],['story','História',0,600],['voice','Forma de falar',0,300],['opening','Cenário ou primeira mensagem',0,300]].map(([k,l,r,n])=>`<label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" ${r?'required':''} ${n?`maxlength="${n}"`:'type="number" min="18" max="120"'}>`).join('')}${msg()}<button class="btn">Guardar</button></form></main>`+nav(),
 stories:()=>{const n=STORY[local.story]||STORY.s;return `<main>${topbar()}<h1>O último comboio</h1><p>${n.t}</p>${n.c.map(([l,to])=>`<button class="btn alt" data-story="${to}">${l}</button>`).join('')}${n.c.length?'':'<button class="btn" data-story="s">Recomeçar</button>'}</main>`+nav()},
-profile:()=>`<main><h1>Perfil</h1><p><b>${esc(name)}</b></p><p class="mu">${esc(user.email)}</p>${msg()}<button class="btn alt" data-act="dark">${local.dark?'Modo claro':'Modo escuro'}</button><button class="btn alt" data-act="out">Terminar sessão</button><h2>Privacidade</h2><p class="mu">A conta, as personagens e as conversas ficam guardadas na base de dados da Meelle.</p><button class="btn alt" data-act="del">${confirmDel?'Tocar outra vez para eliminar tudo':'Eliminar conta e dados'}</button></main>`+nav()};
+profile:()=>`<main><div class="me-head"><label aria-label="Mudar fotografia"><span class="av" style="${myPhoto()?`background-image:url(${myPhoto()});color:transparent`:'background:linear-gradient(145deg,#8E56CF,#F0B7D9)'}">${esc(name[0]||'?')}</span><input type="file" id="pic" accept="image/*" hidden></label><div class="stats"><div><b>${chars.filter(c=>c.owner_id).length}</b><span>Personagens</span></div><div><b>${chatted.length}</b><span>Conversas</span></div><div><b>${streak()}</b><span>Dias seguidos</span></div></div></div><h1>${esc(name)}</h1>${msg()}
+<div class="box"><span><span class="mu">Saldo de Beans</span><br><b style="font-size:28px">${prof.beans}</b> Beans</span><button class="pill" data-go="store">Loja ›</button></div>
+<div class="box hl"><span><b>Partilha uma história</b><br><span class="mu">Ganhar Beans por partilhar: em breve</span></span></div>${checkin()}
+<div style="margin-top:8px">${item('gifts','Beans grátis')}${item('edit','Perfil e conta')}${item('diary','Coleção de diários',diary().length)}${item('lang','Idioma','Português')}${item('theme','Tema e aparência',local.dark?'Noite':'Dia')}${item('voices','Minhas vozes')}${item('style','Modelo de diálogo','Demonstração')}${item('feedback','Feedback')}</div></main>`+nav()};
+Object.assign(V,EU);
 function draw(){document.documentElement.classList.toggle('dark',local.dark);$('#app').innerHTML=V[view]();const l=$('#log');if(l)l.scrollTop=l.scrollHeight}
 const fail=t=>{note=t;draw()};
 async function load(){
- const [p,c,m]=await Promise.all([sb.from('profiles').select('name').maybeSingle(),sb.from('characters').select('*').order('created_at').order('name'),sb.from('messages').select('character_id').order('id',{ascending:false}).limit(200)]);
+ const [p,c,m]=await Promise.all([sb.from('profiles').select('name,beans,streak,last_checkin').maybeSingle(),sb.from('characters').select('*').order('created_at').order('name'),sb.from('messages').select('character_id').order('id',{ascending:false}).limit(200)]);
  if(p.error||c.error||m.error)note='Não foi possível carregar os dados.';
- name=p.data?.name||'tu';chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];
+ name=p.data?.name||'tu';prof={beans:p.data?.beans||0,streak:p.data?.streak||0,last_checkin:p.data?.last_checkin||null};chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];
 }
 async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw()}
 function leave(){user=null;chars=[];chatted=[];log=[];view='welcome';signup=false;draw()}
@@ -124,14 +164,26 @@ async function openChat(id){cur=id;view='chat';log=[];draft='';draw();const r=aw
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go){note='';confirmDel=false;if(d.id)cur=d.id;if(d.go==='chat')return openChat(cur);view=d.go;draw()}
  else if(d.story){local.story=d.story;save();draw()}
+ else if(d.act==='claim'){b.disabled=true;const r=await sb.rpc('claim_daily_beans');if(r.error)return fail('Não foi possível fazer o check-in.');prof=r.data;note='';draw()}
+ else if(d.act==='night'||d.act==='day'){local.dark=d.act==='night';save();draw()}
+ else if(d.act==='test'){speak('Olá. Sou '+get(d.i).name+'. Gostas da minha voz?',d.i)}
+ else if(d.act==='say'){speak(d.t,cur)}
+ else if(d.act==='rmdiary'){const x=diary();x.splice(+d.i,1);putDiary(x);draw()}
  else if(d.act==='swap'){signup=!signup;note='';draw()}
  else if(d.act==='dark'){local.dark=!local.dark;save();draw()}
  else if(d.act==='out'){await sb.auth.signOut();leave()}
  else if(d.act==='clear'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.from('messages').delete().eq('character_id',cur);if(r.error)return fail('Não foi possível apagar.');log=[];chatted=chatted.filter(x=>x!==cur);draw()}
- else if(d.act==='del'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.functions.invoke('chat',{body:{action:'delete_account'}});if(r.error)return fail('Não foi possível eliminar a conta.');await sb.auth.signOut();leave()}
+ else if(d.act==='del'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.functions.invoke('chat',{body:{action:'delete_account'}});if(r.error)return fail('Não foi possível eliminar a conta.');try{['foto','diario'].forEach(k=>localStorage.removeItem('meelle-'+k+'-'+user.id))}catch(x){}await sb.auth.signOut();leave()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='txt')draft=e.target.value;if(e.target.id!=='q')return;const q=e.target.value.toLowerCase();$('#list').innerHTML=chars.filter(c=>(c.name+' '+c.personality).toLowerCase().includes(q)).map(row).join('')||'<p class="mu">Sem resultados.</p>'});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.voice){local.voices={...local.voices,[t.dataset.voice]:t.value};save()}
+ if(t.id==='pic'&&t.files[0]){const img=new Image(),url=URL.createObjectURL(t.files[0]);img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=300;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,300,300);URL.revokeObjectURL(url);try{localStorage.setItem('meelle-foto-'+user.id,c.toDataURL('image/jpeg',.8));note=''}catch(x){note='Não foi possível guardar a fotografia.'}draw()};img.onerror=()=>fail('Não foi possível abrir a imagem.');img.src=url}
+});
 document.addEventListener('submit',async e=>{e.preventDefault();const id=e.target.id;
+ if(id==='ren'){const n=$('#newname').value.trim();if(!n)return;const r=await sb.from('profiles').update({name:n}).eq('id',user.id);if(r.error)return fail('Não foi possível guardar.');name=n;note='';view='profile';return draw()}
+ if(id==='dia'){const t=$('#entry').value.trim();if(!t)return;note=putDiary([{d:new Date().toLocaleDateString('pt-PT'),t},...diary()])?'':'Não foi possível guardar.';return draw()}
+ if(id==='fb'){const r=await sb.from('feedback').insert({content:$('#fbt').value.trim()});if(r.error)return fail('Não foi possível enviar.');note='';e.target.innerHTML='<p>Obrigado! Recebemos a tua opinião.</p>';return}
  if(id==='auth'){const email=$('#em').value.trim(),password=$('#pw').value;
   if(signup){const nm=$('#nm').value.trim(),birth=$('#yr').value,lim=new Date();lim.setFullYear(lim.getFullYear()-18);
    const err=t=>{const f=e.target.querySelector('[role=alert]')||e.target.insertBefore(Object.assign(document.createElement('p'),{role:'alert'}),e.target.lastElementChild);f.setAttribute('role','alert');f.textContent=t};
