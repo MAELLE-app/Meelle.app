@@ -2,7 +2,7 @@
 <html lang="pt-PT">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Meelle</title>
 <style>
 :root{--p:#8E56CF;--l:#BFA0F5;--r:#F0B7D9;--d:#39245C;--bg:#F8F5FC;--card:#fff;--tx:#241a38;--mu:#6f647f;--ln:#e8e0f3}
@@ -17,7 +17,7 @@ button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
 .btn{display:block;width:100%;padding:13px;border-radius:16px;background:var(--p);color:#fff;font-weight:600;margin-top:10px}
 .btn.alt{background:transparent;color:var(--tx);border:1px solid var(--ln)}
-input,textarea{width:100%;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);margin-bottom:10px}
+input,textarea{font-size:16px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);margin-bottom:10px}
 label{font-size:13px;font-weight:600;display:block;margin-bottom:4px}
 label.chk{display:flex;gap:10px;font-weight:400;margin:12px 0}label.chk input{width:auto;margin:3px 0 0}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:12px;margin-bottom:10px}
@@ -68,7 +68,7 @@ nav{padding-bottom:4px}nav button span{display:block;font-size:19px;line-height:
 .pill{background:linear-gradient(135deg,#F0B7D9,#BFA0F5);color:#39245C;font-weight:800;border-radius:999px;padding:10px 16px;flex:none}.pill:disabled{opacity:.55;cursor:default}
 .item{display:flex;width:100%;justify-content:space-between;gap:10px;padding:16px 2px;border-bottom:1px solid var(--ln);text-align:left;font-weight:600}.item span:last-child{color:var(--mu);font-weight:400}
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0;text-align:center;font-size:12px}.days div{background:var(--card);border-radius:12px;padding:8px 0}.days div.ok{background:var(--p);color:#fff}
-select{width:100%;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;margin-bottom:8px}
+select{font-size:16px;width:100%;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--tx);font:inherit;margin-bottom:8px}
 
 /* v7: loja */
 .bal{text-align:center;margin:6px 0 14px}.bal b{display:block;font-size:52px;line-height:1.1}
@@ -174,11 +174,11 @@ async function load(){
  if(p.error||c.error||m.error)note='Não foi possível carregar os dados.';
  name=p.data?.name||'tu';prof={beans:p.data?.beans||0,streak:p.data?.streak||0,last_checkin:p.data?.last_checkin||null};chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];
 }
-async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw()}
+async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw();let last=null;try{last=localStorage.getItem('meelle-last')}catch(e){}const c0=chars.find(c=>c.id===last)||chars.find(c=>c.name==='Sofia')||chars[0];if(c0)openChat(c0.id)}
 function leave(){user=null;chars=[];chatted=[];log=[];view='welcome';signup=false;draw()}
 const seen=()=>{try{return localStorage.getItem('meelle-aviso-'+user.id)==='1'}catch(e){return false}};
 let noticed=false;
-async function openChat(id){cur=id;if(!noticed&&!seen()){view='notice';return draw()}view='chat';log=[];draft='';draw();const r=await sb.from('messages').select('role,content,created_at').eq('character_id',id).order('id',{ascending:false}).limit(100);if(cur!==id)return;if(r.error)return fail('Não foi possível abrir o histórico.');log=r.data.reverse();draw()}
+async function openChat(id){cur=id;try{localStorage.setItem('meelle-last',id)}catch(e){}if(!noticed&&!seen()){view='notice';return draw()}view='chat';log=[];draft='';draw();const r=await sb.from('messages').select('role,content,created_at').eq('character_id',id).order('id',{ascending:false}).limit(100);if(cur!==id)return;if(r.error)return fail('Não foi possível abrir o histórico.');log=r.data.reverse();draw()}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go){note='';confirmDel=false;if(d.id)cur=d.id;if(d.go==='chat')return openChat(cur);view=d.go;draw()}
  else if(d.story){local.story=d.story;save();draw()}
