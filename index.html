@@ -51,7 +51,7 @@ nav{padding-bottom:4px}nav button span{display:block;font-size:19px;line-height:
 /* v3 */
 .av{background-size:cover;background-position:center 25%}
 .av.photo{color:transparent;text-shadow:none}
-.av.big{width:220px;height:220px}
+.av.big{width:150px;height:150px}
 .top{display:flex;align-items:center;gap:18px;margin-bottom:14px}.top .logo{font-size:28px;margin-right:auto}
 .top button{font-weight:800;color:var(--mu);font-size:14px}.top button.on{color:var(--tx);border-bottom:3px solid var(--l)}
 .card{align-items:flex-start;padding:14px}.card .av{width:76px;height:76px}.card>span:last-child{min-width:0}
@@ -85,6 +85,7 @@ textarea{resize:vertical}
 .line .msg{font-size:14.5px;line-height:1.45;padding:9px 13px;max-width:80%}.line small{font-size:10.5px;opacity:.7}
 header .av{width:34px;height:34px;font-size:14px}header b{font-size:15px}header b .mu{font-size:12px}
 .line{margin-bottom:6px}
+.conv{align-items:center}.conv .av{width:54px;height:54px}.conv .mu{font-size:13px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap">
 </head>
@@ -100,7 +101,7 @@ f:{t:'Juntos descobrem uma paragem que não existe em nenhum horário. A aventur
 
 const sb=supabase.createClient('https://yxurvuxchovunxcowgyy.supabase.co','sb_publishable_NUOrKLstIPOhcKVs8J6p8A_m5W5CCx1');
 function localStorage_has(){try{return localStorage.getItem('meelle-conta')==='1'}catch(e){return false}}
-let user=null,name='',handle='',chars=[],chatted=[],log=[],view='welcome',cur=null,busy=false,confirmDel=false,signup=!localStorage_has(),note='',demo=false,draft='';
+let user=null,name='',handle='',lastBy={},chars=[],chatted=[],log=[],view='welcome',cur=null,busy=false,confirmDel=false,signup=!localStorage_has(),note='',demo=false,draft='';
 let local={story:'s',dark:true};
 try{Object.assign(local,JSON.parse(localStorage.getItem('meelle-v3')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('meelle-v3',JSON.stringify(local))}catch(e){}};
@@ -120,6 +121,8 @@ const av=(c,big)=>`<span style="${photo(c)?`background-image:url(${photo(c)})`:b
 const tags=c=>{const m=(c.public_info||'').match(/Personalidade:\s*(.+)/);return (m?m[1].replace(/\.$/,''):c.personality)}
 const tagsH=t=>t.split(/,| e /).map(t=>t.trim()).filter(Boolean).slice(0,4).map(t=>'# '+esc(t)).join('  ');
 const card=c=>`<button class="row card" data-go="char" data-id="${c.id}">${av(c)}<span><b>${esc(c.name)}</b>${atx(c)}<br><span class="mu">«${esc(sub(c.opening).slice(0,90))}»</span><span class="tags">${tagsH(tags(c))}</span></span></button>`;
+const when=t=>{if(!t)return'';const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):(n-d<6*864e5?d.toLocaleDateString('pt-PT',{weekday:'long'}):d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}))};
+const convRow=c=>{const l=lastBy[c.id];return `<button class="row conv" data-go="char" data-id="${c.id}">${av(c)}<span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.name)}</b><span class="mu" style="white-space:nowrap">${when(l?.created_at)}</span></span><span class="mu" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px">${esc(l?.content||'')}</span></span></button>`};
 const clock=t=>t?new Date(t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):'';
 const parts=t=>t.match(/[^.!?…]+[.!?…»]*\s*/g)?.map(x=>x.trim()).filter(Boolean)||[t];
 const bubbles=(c,m)=>(m.role==='user'?[m.content]:parts(m.content).slice(0,m.shown??99)).map(x=>`<div class="line${m.role==='user'?' me':''}"><div class="msg${m.role==='user'?' me':''}">${esc(x)}</div><small>${m.role==='user'?'':`<button data-act="say" data-t="${esc(x)}" aria-label="Ouvir">🔊</button> `}${clock(m.created_at)}</small></div>`).join('');
@@ -166,10 +169,10 @@ welcome:()=>`<main><div style="padding-top:6vh"><svg class="mark" viewBox="0 0 8
 ${signup?'<label for="yr">Data de nascimento</label><input id="yr" type="date" required><label class="chk"><input type="checkbox" required><span>Tenho 18 anos ou mais e aceito os <a href="termos.html" target="_blank" rel="noopener" style="color:var(--l)">Termos de Utilização</a>.</span></label><label class="chk"><input type="checkbox" required><span>Sei que as personagens não são pessoas reais, que usam IA, e li a <a href="privacidade.html" target="_blank" rel="noopener" style="color:var(--l)">Política de Privacidade</a>.</span></label>':''}
 ${msg()}<button class="btn">${signup?'Criar conta':'Iniciar sessão'}</button></form><button class="btn alt" data-act="swap">${signup?'Já tenho conta':'Criar conta nova'}</button></main>`,
 home:()=>`<main>${topbar()}${msg()}${chars.filter(mineC).map(card).join('')}</main><button class="fab" data-go="create" aria-label="Criar personagem">＋</button>`+nav(),
-chats:()=>{const o=chatted.map(get).filter(Boolean);return `<main><h1>Conversas</h1>${o.length?o.map(row).join(''):'<p class="mu">Ainda não há conversas. Escolhe alguém no Início.</p>'}</main>`+nav()},
+chats:()=>{const o=chatted.map(get).filter(Boolean);return `<main><h1>Conversas</h1>${o.length?o.map(convRow).join(''):'<p class="mu">Ainda não há conversas. Escolhe alguém no Início.</p>'}</main>`+nav()},
 discover:()=>`<main><h1>Descobrir</h1><input id="q" placeholder="Pesquisar nome ou personalidade" aria-label="Pesquisar"><div id="list">${chars.map(row).join('')}</div></main>`+nav(),
-char:()=>{const c=get(cur),own=c.owner_id===user.id;return `<main><button data-go="discover">‹ Voltar</button>${av(c,1)}<h1 style="text-align:center">${esc(c.name)}</h1><p style="text-align:center" class="mu">${c.age} anos · ${esc(at(c))}</p>${c.title?`<h2>${esc(c.title)}</h2>`:''}<p>${esc(c.presentation||c.personality)}</p>${c.story_open?`<h2>Abertura da história</h2><p class="pre">${esc(sub(c.story_open))}</p>`:''}${c.public_info?`<h2>Informação pública</h2><p class="pre">${esc(sub(c.public_info))}</p>`:`<h2>Personalidade</h2><p>${esc(c.personality)}</p>`}${msg()}<button class="btn" data-go="chat" data-id="${c.id}">Conversar</button>${own?`<button class="btn alt" data-act="share" data-id="${c.id}">${c.is_public?'Deixar de partilhar':'Partilhar em Histórias'}</button>`:''}${c.owner_id&&!own?`<button class="btn alt" data-act="report" data-id="${c.id}">Denunciar</button>`:''}</main>`+nav()},
-chat:()=>{const c=get(cur);return `<header><button data-go="home" aria-label="Voltar">‹</button><button data-go="char" data-id="${c.id}" style="display:flex;align-items:center;gap:10px;text-align:left">${av(c)}<b>${esc(c.name)}${atx(c)}</b></button><button data-act="clear" class="mu" style="margin-left:auto">${confirmDel?'Confirmar apagar':'Apagar conversa'}</button></header><main id="log">${[{role:'assistant',content:sub(c.opening)},...log].map(m=>bubbles(c,m)).join('')}${busy?`<p class="mu">${esc(c.name)} está a escrever…</p>`:''}${msg()}</main><form class="bar" id="send"><input id="txt" placeholder="Escreve uma mensagem" autocomplete="off" aria-label="Mensagem" maxlength="500" value="${esc(draft)}"><button>Enviar</button></form>`},
+char:()=>{const c=get(cur),own=c.owner_id===user.id;return `<main><button data-go="discover">‹ Voltar</button>${av(c,1)}<h1 style="text-align:center">${esc(c.name)}</h1><p style="text-align:center" class="mu">${c.age} anos · ${esc(at(c))}</p>${c.title?`<h2>${esc(c.title)}</h2>`:''}${c.presentation||c.personality?`<p>${esc(c.presentation||c.personality)}</p>`:''}${c.story_open?`<h2>Abertura da história</h2><p class="pre">${esc(sub(c.story_open))}</p>`:''}${c.public_info?`<h2>Informação pública</h2><p class="pre">${esc(sub(c.public_info))}</p>`:(c.personality&&c.personality!==(c.presentation||c.personality)?`<h2>Personalidade</h2><p>${esc(c.personality)}</p>`:'')}${msg()}<button class="btn" data-go="chat" data-id="${c.id}">${chatted.includes(c.id)?'Voltar à conversa':'Conversar'}</button>${own?`<button class="btn alt" data-act="share" data-id="${c.id}">${c.is_public?'Deixar de partilhar':'Partilhar em Histórias'}</button>`:''}${c.owner_id&&!own?`<button class="btn alt" data-act="report" data-id="${c.id}">Denunciar</button>`:''}</main>`+nav()},
+chat:()=>{const c=get(cur);return `<header><button data-go="home" aria-label="Voltar">‹</button><button data-go="char" data-prof="1" data-id="${c.id}" style="display:flex;align-items:center;gap:10px;text-align:left">${av(c)}<b>${esc(c.name)}${atx(c)}</b></button><button data-act="clear" class="mu" style="margin-left:auto">${confirmDel?'Confirmar apagar':'Apagar conversa'}</button></header><main id="log">${[{role:'assistant',content:sub(c.opening)},...log].map(m=>bubbles(c,m)).join('')}${busy?`<p class="mu">${esc(c.name)} está a escrever…</p>`:''}${msg()}</main><form class="bar" id="send"><input id="txt" placeholder="Escreve uma mensagem" autocomplete="off" aria-label="Mensagem" maxlength="500" value="${esc(draft)}"><button>Enviar</button></form>`},
 create:()=>`<main><h1>Criar personagem</h1><p class="mu" style="margin-bottom:12px">Só personagens adultas e inventadas. Preenche todos os campos. Escreve {{user}} onde quiseres o nome da pessoa que vai conversar.</p><form id="new">${FIELDS.map(([k,l,n,t,h])=>`<label for="f_${k}">${l}</label>${h?`<p class="mu" style="margin:0 0 4px;font-size:13px">${h}</p>`:''}${k==='age'?`<input id="f_age" name="age" type="number" min="18" max="120" required>`:t?`<textarea id="f_${k}" name="${k}" rows="5" required maxlength="${n}"></textarea>`:`<input id="f_${k}" name="${k}" required maxlength="${n}">`}`).join('')}<label class="chk"><input type="checkbox" name="is_public"><span>Partilhar em «Histórias» com o meu @ (podes mudar depois).</span></label>${msg()}<button class="btn">Guardar</button></form></main>`+nav(),
 stories:()=>{const l=chars.filter(c=>c.is_public);return `<main>${topbar()}<h1>Partilhar histórias</h1><p class="mu" style="margin-bottom:12px">Histórias criadas por pessoas da Meelle. Para partilhares a tua, abre a tua personagem e toca em «Partilhar em Histórias».</p>${l.map(c=>`<button class="row card" data-go="char" data-id="${c.id}">${av(c)}<span><b>${esc(c.title||c.name)}</b><br><span class="mu">${esc(c.name)} · ${esc(at(c))}</span><br><span class="mu">${esc((c.presentation||c.personality).slice(0,120))}</span></span></button>`).join('')||'<p class="mu">Ainda não há histórias partilhadas.</p>'}<button class="btn" data-go="create">Criar a minha história</button></main>`+nav()},
 profile:()=>`<main><div class="me-head"><label aria-label="Mudar fotografia"><span class="av" style="${myPhoto()?`background-image:url(${myPhoto()});color:transparent`:'background:linear-gradient(145deg,#8E56CF,#F0B7D9)'}">${esc(name[0]||'?')}</span><input type="file" id="pic" accept="image/*" hidden></label><div class="stats"><div><b>${chars.filter(c=>c.owner_id===user.id).length}</b><span>Personagens</span></div><div><b>${chatted.length}</b><span>Conversas</span></div><div><b>${streak()}</b><span>Dias seguidos</span></div></div></div><h1>${esc(name)}</h1><p class="mu">@${esc(handle)}</p>${msg()}
@@ -181,9 +184,9 @@ V.notice=()=>`<main><div style="padding-top:12vh;text-align:center"><h1>Antes de
 function draw(){document.documentElement.classList.toggle('dark',local.dark);$('#app').innerHTML=V[view]();const l=$('#log');if(l)l.scrollTop=l.scrollHeight}
 const fail=t=>{note=t;draw()};
 async function load(){
- const [p,c,m]=await Promise.all([sb.from('profiles').select('name,handle,beans,streak,last_checkin').maybeSingle(),sb.from('characters').select('*').order('created_at').order('name'),sb.from('messages').select('character_id').order('id',{ascending:false}).limit(200)]);
+ const [p,c,m]=await Promise.all([sb.from('profiles').select('name,handle,beans,streak,last_checkin').maybeSingle(),sb.from('characters').select('*').order('created_at').order('name'),sb.from('messages').select('character_id,content,created_at').order('id',{ascending:false}).limit(200)]);
  if(p.error||c.error||m.error)note='Não foi possível carregar os dados.';
- name=p.data?.name||'tu';handle=p.data?.handle||'';prof={beans:p.data?.beans||0,streak:p.data?.streak||0,last_checkin:p.data?.last_checkin||null};chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];
+ name=p.data?.name||'tu';handle=p.data?.handle||'';prof={beans:p.data?.beans||0,streak:p.data?.streak||0,last_checkin:p.data?.last_checkin||null};chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];lastBy={};(m.data||[]).forEach(x=>{if(!lastBy[x.character_id])lastBy[x.character_id]=x});
 }
 async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw();let last=null;try{last=localStorage.getItem('meelle-last')}catch(e){}const c0=chars.find(c=>c.id===last)||chars.find(c=>c.name==='Sofia')||chars[0];if(c0)openChat(c0.id)}
 function leave(){user=null;chars=[];chatted=[];log=[];view='welcome';signup=false;draw()}
@@ -191,7 +194,7 @@ const seen=()=>{try{return localStorage.getItem('meelle-aviso-'+user.id)==='1'}c
 let noticed=false;
 async function openChat(id){cur=id;try{localStorage.setItem('meelle-last',id)}catch(e){}if(!noticed&&!seen()){view='notice';return draw()}view='chat';log=[];draft='';draw();const r=await sb.from('messages').select('role,content,created_at').eq('character_id',id).order('id',{ascending:false}).limit(100);if(cur!==id)return;if(r.error)return fail('Não foi possível abrir o histórico.');log=r.data.reverse();draw()}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.go){note='';confirmDel=false;if(d.id)cur=d.id;if(d.go==='chat'||(d.go==='char'&&d.id&&['home','chats'].includes(view)&&chatted.includes(d.id)))return openChat(cur);view=d.go;draw()}
+ if(d.go){note='';confirmDel=false;if(d.id)cur=d.id;if(d.go==='chat'||(d.go==='char'&&d.id&&!d.prof&&view!=='chat'&&chatted.includes(d.id)))return openChat(cur);view=d.go;draw()}
  else if(d.story){local.story=d.story;save();draw()}
  else if(d.act==='claim'){b.disabled=true;const r=await sb.rpc('claim_daily_beans');if(r.error)return fail('Não foi possível fazer o check-in.');prof=r.data;note='';draw()}
  else if(d.act==='night'||d.act==='day'){local.dark=d.act==='night';save();draw()}
@@ -205,7 +208,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.act==='swap'){signup=!signup;note='';draw()}
  else if(d.act==='dark'){local.dark=!local.dark;save();draw()}
  else if(d.act==='out'){await sb.auth.signOut();leave()}
- else if(d.act==='clear'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.from('messages').delete().eq('character_id',cur);if(r.error)return fail('Não foi possível apagar.');log=[];chatted=chatted.filter(x=>x!==cur);draw()}
+ else if(d.act==='clear'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.from('messages').delete().eq('character_id',cur);if(r.error)return fail('Não foi possível apagar.');log=[];chatted=chatted.filter(x=>x!==cur);delete lastBy[cur];draw()}
  else if(d.act==='del'){if(!confirmDel){confirmDel=true;return draw()}confirmDel=false;const r=await sb.functions.invoke('chat',{body:{action:'delete_account'}});if(r.error)return fail('Não foi possível eliminar a conta.');try{['foto','diario'].forEach(k=>localStorage.removeItem('meelle-'+k+'-'+user.id))}catch(x){}await sb.auth.signOut();leave()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='txt')draft=e.target.value;if(e.target.id!=='q')return;const q=e.target.value.toLowerCase();$('#list').innerHTML=chars.filter(c=>(c.name+' '+c.personality).toLowerCase().includes(q)).map(row).join('')||'<p class="mu">Sem resultados.</p>'});
@@ -235,9 +238,9 @@ document.addEventListener('submit',async e=>{e.preventDefault();const id=e.targe
  if(id==='send'){const text=draft.trim();if(!text||busy)return;const k=cur,mine={role:'user',content:text,created_at:new Date().toISOString()};log.push(mine);draft='';busy=true;note='';draw();
   const r=await sb.functions.invoke('chat',{body:{character_id:k,text}});
   if(r.error){busy=false;let t='Não foi possível responder. Tenta outra vez.';try{t=(await r.error.context.json()).error||t}catch(x){}if(cur===k){log=log.filter(m=>m!==mine);draft=text;note=t}}
-  else{demo=r.data.demo;if(typeof r.data.beans==='number')prof.beans=r.data.beans;if(!chatted.includes(k))chatted.unshift(k);const a={role:'assistant',content:r.data.reply,created_at:new Date().toISOString(),shown:0};if(cur===k){log.push(a);
+  else{demo=r.data.demo;if(typeof r.data.beans==='number')prof.beans=r.data.beans;chatted=[k,...chatted.filter(x=>x!==k)];const a={role:'assistant',content:r.data.reply,created_at:new Date().toISOString(),shown:0};if(cur===k){log.push(a);
    for(const x of parts(a.content)){if(view==='chat'&&cur===k)draw();await wait(Math.min(600+x.length*30,2200));a.shown++}}
-   delete a.shown;busy=false}
+   delete a.shown;lastBy[k]=a;busy=false}
   if(view==='chat')draw()}
 });
 draw();
