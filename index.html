@@ -208,7 +208,7 @@ async function load(){
  if(p.error||c.error||m.error)note='Não foi possível carregar os dados.';
  name=p.data?.name||'tu';handle=p.data?.handle||'';prof={beans:p.data?.beans||0,streak:p.data?.streak||0,last_checkin:p.data?.last_checkin||null};chars=c.data||[];chatted=[...new Set((m.data||[]).map(x=>x.character_id))];lastBy={};(m.data||[]).forEach(x=>{if(!lastBy[x.character_id])lastBy[x.character_id]=x});
 }
-async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw();let last=null;try{last=localStorage.getItem('meelle-last')}catch(e){}const c0=chars.find(c=>c.id===last)||chars.find(c=>c.name==='Sofia')||chars[0];if(c0)openChat(c0.id)}
+async function enter(u){try{localStorage.setItem('meelle-conta','1')}catch(e){}user=u;await load();view='home';draw()}
 function leave(){user=null;chars=[];chatted=[];log=[];view='welcome';signup=false;draw()}
 const seen=()=>{try{return localStorage.getItem('meelle-aviso-'+user.id)==='1'}catch(e){return false}};
 let noticed=false;
